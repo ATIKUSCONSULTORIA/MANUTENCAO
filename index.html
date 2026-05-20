@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Sistema de OS | Secretaria de Saúde de Camboriú</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f0f4f8; }
+        .top-header {
+            background: linear-gradient(135deg, #0b3b2f, #1a5d4a);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .logo-area { display: flex; align-items: center; gap: 18px; }
+        .logo-img {
+            background: #f7f9fc;
+            border-radius: 8px;
+            padding: 5px;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .logo-img img { width: 100%; height: 100%; object-fit: contain; }
+        .container { max-width: 1400px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white;
+            border-radius: 28px;
+            padding: 28px 32px;
+            margin-bottom: 32px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #e6edf4;
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+        h2 { color: #1e2a3e; display: flex; align-items: center; gap: 10px; }
+        h3 { color: #2c3e50; margin-bottom: 16px; font-size: 1.2rem; }
+        .form-group { margin-bottom: 20px; }
+        label { font-weight: 600; display: block; margin-bottom: 6px; color: #2c3e50; }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 24px;
+        }
+        button {
+            background: #1a5d4a;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        button:hover { transform: scale(1.02); background: #0e3f32; }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: #1e2a3e; }
+        .btn-danger { background: #dc2626; }
+        .btn-warning { background: #eab308; color: #1e293b; }
+        .btn-sm { padding: 6px 14px; font-size: 0.75rem; }
+        .btn-success { background: #22c55e; }
+        .hidden { display: none; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .link-muted { color: #1a5d4a; cursor: pointer; text-decoration: underline; font-size: 0.85rem; }
+        .os-list { list-style: none; margin-top: 16px; }
+        .os-item {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 24px;
+            margin-bottom: 14px;
+            padding: 18px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            cursor: grab;
+        }
+        .os-item:active { cursor: grabbing; }
+        .priority-badge {
+            padding: 4px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .urgente { background: #fee2e2; color: #b91c1c; border-left: 4px solid #ef4444; }
+        .medio { background: #fef9c3; color: #854d0e; border-left: 4px solid #eab308; }
+        .baixo { background: #dcfce7; color: #166534; border-left: 4px solid #22c55e; }
+        .sortable-drag { opacity: 0.4; background: #e2f0ec; }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+        .status-aprovado { background: #dcfce7; color: #166534; }
+        .status-pendente { background: #fef9c3; color: #854d0e; }
+        .status-bloqueado { background: #fee2e2; color: #b91c1c; }
+        .user-table { width: 100%; border-collapse: collapse; }
+        .user-table th, .user-table td { padding: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        .user-table th { background: #f1f5f9; font-weight: 600; }
+        .loading { text-align: center; padding: 20px; color: #666; }
+        footer { text-align: center; padding: 20px; color: #5a6e7c; font-size: 0.8rem; }
+        @media (max-width: 780px) {
+            .card { padding: 20px; }
+            .os-item { flex-direction: column; align-items: flex-start; gap: 12px; }
+            .user-table th, .user-table td { padding: 8px; font-size: 0.75rem; }
+        }
+        .section-title {
+            margin-top: 15px;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .pendente-title { background: #fef9c3; color: #854d0e; }
+        .aprovado-title { background: #dcfce7; color: #166534; }
+        .error-message {
+            background: #fee2e2;
+            color: #b91c1c;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .success-message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .retry-btn {
+            background: #1a5d4a;
+            color: white;
+            padding: 8px 20px;
+            margin-top: 10px;
+            font-size: 0.85rem;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loading-spinner {
+            background: white;
+            padding: 20px 40px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="top-header">
+        <div class="logo-area">
+            <div class="logo-img">
+                <img src="https://placarsoft-camboriu.s3.sa-east-1.amazonaws.com/01/setting/73/18/168295403111043802/escudo-2-321068422672937785.png" alt="Brasão Prefeitura de Camboriú">
+            </div>
+            <div><h1>SECRETARIA DE SAÚDE DE CAMBORIÚ</h1><p>Sistema de Ordens de Serviço - Manutenção</p></div>
+        </div>
+        <div class="sistema-badge"><i class="fas fa-clipboard-list"></i> OS Online</div>
+    </div>
+    <div class="container">
+        <!-- Área Pública -->
+        <div id="publicSection" class="card">
+            <div class="card-header"><h2><i class="fas fa-tools"></i> Solicitar Reparo</h2><button id="goToAdminBtn" class="btn-outline"><i class="fas fa-lock"></i> Área Restrita</button></div>
+            <form id="solicitacaoForm">
+                <div class="form-group"><label>Nome completo *</label><input type="text" id="clienteNome" required placeholder="Ex: Maria da Silva"></div>
+                <div class="form-group"><label>E-mail (para contato)</label><input type="email" id="clienteEmail" placeholder="maria@email.com"></div>
+                <div class="form-group"><label>Telefone / Contato *</label><input type="text" id="clienteContato" required placeholder="(47) 99999-1234"></div>
+                <div class="form-group"><label>Equipamento / Local *</label><input type="text" id="equipamento" required placeholder="Ex: Ar condicionado UBS Central"></div>
+                <div class="form-group"><label>Descrição do problema *</label><textarea id="descricao" rows="3" required placeholder="Detalhe o defeito ou necessidade..."></textarea></div>
+                <button type="submit"><i class="fas fa-paper-plane"></i> Gerar OS e Imprimir Comprovante</button>
+            </form>
+            <div id="msgPublic" style="margin-top: 15px;"></div>
+        </div>
+
+        <!-- Login -->
+        <div id="loginSection" class="card hidden">
+            <h2><i class="fas fa-user-shield"></i> Acesso Área Restrita</h2>
+            <div id="loginFormContainer">
+                <form id="loginForm">
+                    <div class="form-group"><label>Usuário / E-mail</label><input type="text" id="loginUser" placeholder="admin ou seu e-mail" required></div>
+                    <div class="form-group"><label>Senha</label><input type="password" id="loginSenha" placeholder="••••••" required></div>
+                    <div class="flex-between">
+                        <button type="submit">Entrar</button>
+                        <div><span class="link-muted" id="showCadastroBtn">Não tenho conta? Cadastrar</span> | <span class="link-muted" id="showRecuperarBtn">Esqueci a senha</span></div>
+                    </div>
+                </form>
+            </div>
+            <div id="cadastroContainer" class="hidden">
+                <h3>Cadastro de Novo Técnico</h3>
+                <p style="color:#666;font-size:0.85rem;margin-bottom:15px;">Após o cadastro, aguarde a aprovação do administrador.</p>
+                <form id="cadastroForm">
+                    <div class="form-group"><input type="text" id="cadNome" placeholder="Nome completo" required></div>
+                    <div class="form-group"><input type="email" id="cadEmail" placeholder="E-mail (será seu usuário)" required></div>
+                    <div class="form-group"><input type="password" id="cadSenha" placeholder="Senha" required></div>
+                    <div class="form-group"><input type="password" id="cadConfirma" placeholder="Confirmar senha" required></div>
+                    <button type="submit">Solicitar Cadastro</button>
+                    <span class="link-muted" id="voltarLoginBtn">Voltar ao login</span>
+                </form>
+            </div>
+            <div id="recuperarContainer" class="hidden">
+                <h3>Recuperar Senha</h3>
+                <form id="recuperarForm">
+                    <div class="form-group"><input type="email" id="recuperarEmail" placeholder="E-mail cadastrado" required></div>
+                    <button type="submit">Enviar</button>
+                    <span class="link-muted" id="voltarLoginRecBtn">Voltar</span>
+                </form>
+            </div>
+            <div id="errorMsg" style="margin-top: 15px; color: red;"></div>
+        </div>
+
+        <!-- Painel Admin -->
+        <div id="adminPanel" class="hidden">
+            <div class="card">
+                <div class="flex-between">
+                    <h2><i class="fas fa-tasks"></i> Painel Administrativo</h2>
+                    <div><span id="userNameDisplay" style="margin-right:15px;"></span><button id="logoutAdminBtn" class="btn-outline"><i class="fas fa-sign-out-alt"></i> Sair</button></div>
+                </div>
+                
+                <div id="userManagementSection" style="background:#f8fafc;border-radius:24px;padding:20px;margin:20px 0;">
+                    <h3><i class="fas fa-users"></i> Gerenciamento de Técnicos</h3>
+                    <div id="userListContainer"><div class="loading">Carregando usuários...</div></div>
+                </div>
+
+                <div style="background:#eef6f3;border-radius:24px;padding:18px;margin:20px 0;">
+                    <h3><i class="fas fa-id-card"></i> Meus dados (aparecem na impressão)</h3>
+                    <input type="text" id="execNomeEmpresa" placeholder="Nome / Empresa" style="margin-bottom:10px; width:100%;">
+                    <input type="text" id="execTel" placeholder="Telefone" style="margin-bottom:10px; width:100%;">
+                    <input type="email" id="execEmailContato" placeholder="E-mail contato" style="width:100%;">
+                    <button id="saveExecDataBtn" style="margin-top:10px;">Salvar dados</button>
+                </div>
+
+                <div class="flex-between" style="margin-bottom:16px;">
+                    <h3><i class="fas fa-sort-amount-down-alt"></i> Ordens de Serviço (arraste para priorizar)</h3>
+                    <span style="font-size:0.7rem;">🖱️ Arraste os cards</span>
+                </div>
+                <ul id="osListContainer" class="os-list"><div class="loading">Carregando ordens...</div></ul>
+            </div>
+        </div>
+        <footer>Secretaria Municipal de Saúde de Camboriú - Dados em nuvem | © 2024</footer>
+    </div>
+
+    <script>
+        // ========== CONFIGURAÇÃO ==========
+        const API_URL = "https://script.google.com/macros/s/AKfycby6vcRVSQQpGxOvEl9K23CooHwZTcU3ysTIDvnz_535UE4ESNGlUGR5qaeqnPFYEI1F/exec";
+        
+        let ordens = [], usuarios = [], usuarioLogado = null, sortable = null;
+        
+        const $ = id => document.getElementById(id);
+        
+        const escape = text => text ? String(text).replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;') : '';
+        
+        function showLoading() {
+            let loading = document.getElementById('globalLoading');
+            if (!loading) {
+                loading = document.createElement('div');
+                loading.id = 'globalLoading';
+                loading.className = 'loading-overlay';
+                loading.innerHTML = '<div class="loading-spinner"><i class="fas fa-spinner fa-pulse"></i> Processando...</div>';
+                document.body.appendChild(loading);
+            }
+            loading.style.display = 'flex';
+        }
+        
+        function hideLoading() {
+            const loading = document.getElementById('globalLoading');
+            if (loading) loading.style.display = 'none';
+        }
+        
+        // ========== API COM JSONP ==========
+        function apiRequest(acao, dados = {}) {
+            return new Promise((resolve, reject) => {
+                const callback = 'cb_' + Date.now() + '_' + Math.random().toString(36).substr(2, 8);
+                const payload = {
+                    acao: acao,
+                    ...dados
+                };
+                
+                window[callback] = function(res) {
+                    delete window[callback];
+                    if (script && script.parentNode) script.parentNode.removeChild(script);
+                    resolve(res);
+                };
+                
+                const script = document.createElement('script');
+                const params = new URLSearchParams();
+                params.append('data', JSON.stringify(payload));
+                params.append('callback', callback);
+                
+                script.src = `${API_URL}?${params.toString()}`;
+                script.onerror = () => {
+                    delete window[callback];
+                    if (script && script.parentNode) script.parentNode.removeChild(script);
+                    reject(new Error('Falha na conexão com o servidor'));
+                };
+                
+                setTimeout(() => {
+                    if (window[callback]) {
+                        delete window[callback];
+                        if (script && script.parentNode) script.parentNode.removeChild(script);
+                        reject(new Error('Timeout - servidor não respondeu'));
+                    }
+                }, 15000);
+                
+                document.body.appendChild(script);
+            });
+        }
+        
+        // ========== INICIAR ==========
+        async function init() {
+            try {
+                const res = await apiRequest('init');
+                console.log('API inicializada:', res);
+            } catch (err) {
+                console.error('Erro na inicialização:', err);
+            }
+        }
+        
+        // ========== ORDENS ==========
+        async function carregarOrdens() {
+            try {
+                const res = await apiRequest('carregarOrdens');
+                if (res && res.sucesso) {
+                    ordens = res.dados || [];
+                    if (usuarioLogado) renderizarOrdens();
+                }
+            } catch (err) {
+                console.error('Erro carregar ordens:', err);
+            }
+        }
+        
+        async function adicionarOS(cliente, email, contato, equipamento, descricao) {
+            const novaOS = {
+                cliente: cliente.trim(),
+                email: email?.trim() || '',
+                contato: contato.trim(),
+                equipamento: equipamento.trim(),
+                descricao: descricao.trim()
+            };
+            
+            try {
+                const res = await apiRequest('adicionarOS', { os: novaOS });
+                if (res && res.sucesso) {
+                    await carregarOrdens();
+                    return { id: res.id };
+                }
+                return null;
+            } catch (err) {
+                console.error('Erro ao adicionar OS:', err);
+                return null;
+            }
+        }
+        
+        async function deletarOS(id) {
+            if (!confirm('Remover esta OS?')) return;
+            try {
+                await apiRequest('deletarOS', { id });
+                await carregarOrdens();
+            } catch (err) {
+                console.error('Erro ao deletar OS:', err);
+                alert('Erro ao deletar OS');
+            }
+        }
+        
+        // ========== USUÁRIOS ==========
+        async function carregarUsuarios() {
+            showLoading();
+            try {
+                const res = await apiRequest('carregarUsuarios');
+                console.log('Resposta carregarUsuarios:', res);
+                
+                if (res && res.sucesso) {
+                    usuarios = res.dados || [];
+                    renderizarUsuarios();
+                } else {
+                    console.warn('Erro ao carregar usuários:', res);
+                    $('userListContainer').innerHTML = `
+                        <div class="error-message">
+                            <i class="fas fa-exclamation-triangle"></i> Erro ao carregar usuários<br>
+                            <small>${res?.erro || 'O backend não respondeu corretamente'}</small>
+                            <br><button class="retry-btn" onclick="carregarUsuarios()">Tentar novamente</button>
+                        </div>
+                    `;
+                }
+            } catch (err) {
+                console.error('Erro carregar usuarios:', err);
+                $('userListContainer').innerHTML = `
+                    <div class="error-message">
+                        <i class="fas fa-exclamation-triangle"></i> Erro de conexão com o servidor<br>
+                        <button class="retry-btn" onclick="carregarUsuarios()">Tentar novamente</button>
+                    </div>
+                `;
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function cadastrarUsuario(nome, email, senha, confirma) {
+            if (senha !== confirma) {
+                alert('Senhas não conferem');
+                return false;
+            }
+            
+            showLoading();
+            try {
+                const res = await apiRequest('cadastrarUsuario', { nome, email, senha });
+                if (res && res.sucesso) {
+                    alert('✅ Cadastro solicitado! Aguarde aprovação do administrador.');
+                    return true;
+                } else {
+                    alert(res?.erro || 'Erro no cadastro');
+                    return false;
+                }
+            } catch (err) {
+                console.error('Erro no cadastro:', err);
+                alert('Erro de conexão ao cadastrar');
+                return false;
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function fazerLogin(usuario, senha) {
+            $('errorMsg').innerText = '';
+            showLoading();
+            try {
+                const res = await apiRequest('fazerLogin', { usuario, senha });
+                if (res && res.sucesso) {
+                    usuarioLogado = res.usuario;
+                    await setAdminMode(true);
+                    return true;
+                }
+                $('errorMsg').innerText = res?.erro || 'Usuário ou senha inválidos';
+                return false;
+            } catch (err) {
+                $('errorMsg').innerText = 'Erro de conexão';
+                return false;
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // ========== APROVAR USUÁRIO - CORRIGIDO ==========
+        async function aprovarUsuario(id) {
+            if (!confirm('Confirmar aprovação deste usuário?')) return;
+            
+            showLoading();
+            try {
+                const usuario = usuarios.find(u => u.id === id);
+                if (!usuario) {
+                    alert('Usuário não encontrado!');
+                    return;
+                }
+                
+                console.log('Aprovando usuário:', { id, email: usuario.email, nome: usuario.nome });
+                
+                const res = await apiRequest('aprovarUsuario', { 
+                    id: id,
+                    email: usuario.email,
+                    nome: usuario.nome
+                });
+                
+                console.log('Resposta da aprovação:', res);
+                
+                if (res && res.sucesso) {
+                    alert('✅ Usuário aprovado com sucesso!');
+                    await carregarUsuarios();
+                } else {
+                    alert('❌ Erro ao aprovar usuário: ' + (res?.erro || 'O backend não reconheceu a ação "aprovarUsuario"'));
+                }
+            } catch (error) {
+                console.error('Erro na aprovação:', error);
+                alert('❌ Erro ao conectar com o servidor. Tente novamente.');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function excluirUsuario(id) {
+            if (!confirm('⚠️ Tem certeza que deseja excluir este usuário permanentemente?')) return;
+            
+            showLoading();
+            try {
+                const res = await apiRequest('deletarUsuario', { id: id });
+                console.log('Resposta da exclusão:', res);
+                
+                if (res && res.sucesso) {
+                    alert('✅ Usuário excluído com sucesso!');
+                    await carregarUsuarios();
+                } else {
+                    alert('❌ Erro ao excluir usuário: ' + (res?.erro || 'Erro desconhecido'));
+                }
+            } catch (error) {
+                console.error('Erro na exclusão:', error);
+                alert('❌ Erro ao conectar com o servidor.');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // ========== RENDERIZAR USUÁRIOS ==========
+        function renderizarUsuarios() {
+            if (!usuarios || !usuarios.length) {
+                $('userListContainer').innerHTML = '<div style="text-align:center;padding:20px;">Nenhum técnico cadastrado</div>';
+                return;
+            }
+            
+            const pendentes = usuarios.filter(u => u.status === 'pendente' || !u.status);
+            const aprovados = usuarios.filter(u => u.status === 'aprovado');
+            
+            let html = '';
+            
+            if (pendentes.length > 0) {
+                html += `<div class="section-title pendente-title">⏳ Pendentes de Aprovação (${pendentes.length})</div>`;
+                html += `<table class="user-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Ações</th></tr></thead><tbody>`;
+                html += pendentes.map(u => `
+                    <tr style="background:#fefce8;">
+                        <td>${escape(u.nome)}</td>
+                        <td>${escape(u.email)}</td>
+                        <td><span class="status-badge status-pendente">Pendente</span></td>
+                        <td>
+                            <button class="btn-sm btn-success aprovarBtn" data-id="${u.id}"><i class="fas fa-check"></i> Aprovar</button>
+                            <button class="btn-sm btn-danger excluirBtn" data-id="${u.id}"><i class="fas fa-trash"></i> Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+                html += `</tbody></table>`;
+            }
+            
+            if (aprovados.length > 0) {
+                html += `<div class="section-title aprovado-title">✅ Técnicos Aprovados (${aprovados.length})</div>`;
+                html += `<table class="user-table"><thead><tr><th>Nome</th><th>E-mail</th><th>Status</th><th>Ações</th></tr></thead><tbody>`;
+                html += aprovados.map(u => `
+                    <tr>
+                        <td>${escape(u.nome)}</td>
+                        <td>${escape(u.email)}</td>
+                        <td><span class="status-badge status-aprovado">Aprovado</span></td>
+                        <td>
+                            <button class="btn-sm btn-danger excluirBtn" data-id="${u.id}"><i class="fas fa-trash"></i> Excluir</button>
+                        </td>
+                    </tr>
+                `).join('');
+                html += `</tbody></table>`;
+            }
+            
+            $('userListContainer').innerHTML = html;
+            
+            document.querySelectorAll('.aprovarBtn').forEach(btn => {
+                btn.onclick = () => aprovarUsuario(parseInt(btn.dataset.id));
+            });
+            document.querySelectorAll('.excluirBtn').forEach(btn => {
+                btn.onclick = () => excluirUsuario(parseInt(btn.dataset.id));
+            });
+        }
+        
+        // ========== RENDERIZAR ORDENS ==========
+        function renderizarOrdens() {
+            if (!ordens.length) {
+                $('osListContainer').innerHTML = '<li class="loading">Nenhuma OS registrada</li>';
+                return;
+            }
+            
+            $('osListContainer').innerHTML = ordens.map(os => `
+                <li class="os-item" data-id="${os.id}">
+                    <div>
+                        <strong>OS #${os.id}</strong> - ${escape(os.cliente)}<br>
+                        <small>${escape(os.equipamento)} | ${os.dataAbertura || new Date().toLocaleString()}</small>
+                        <div class="small">${escape((os.descricao || '').substring(0, 80))}</div>
+                    </div>
+                    <div style="display:flex; gap:8px;">
+                        <button class="btn-sm btn-outline imprimirBtn" data-id="${os.id}"><i class="fas fa-print"></i> Imprimir</button>
+                        <button class="btn-sm btn-danger deletarBtn" data-id="${os.id}"><i class="fas fa-trash"></i></button>
+                    </div>
+                </li>
+            `).join('');
+            
+            document.querySelectorAll('.deletarBtn').forEach(btn => {
+                btn.onclick = () => deletarOS(parseInt(btn.dataset.id));
+            });
+            document.querySelectorAll('.imprimirBtn').forEach(btn => {
+                btn.onclick = () => {
+                    const os = ordens.find(o => o.id == btn.dataset.id);
+                    if (os) imprimirComprovante(os);
+                };
+            });
+            
+            if (sortable) sortable.destroy();
+            sortable = new Sortable($('osListContainer'), {
+                animation: 200,
+                handle: '.os-item'
+            });
+        }
+        
+        // ========== IMPRIMIR ==========
+        function imprimirComprovante(os) {
+            const exec = usuarioLogado?.dados_exec || { 
+                nomeEmpresa: 'Secretaria de Saúde de Camboriú', 
+                telefone: '(47) 3344-5566', 
+                emailContato: 'manutencao@saudecamboriu.com' 
+            };
+            const logo = "https://placarsoft-camboriu.s3.sa-east-1.amazonaws.com/01/setting/73/18/168295403111043802/escudo-2-321068422672937785.png";
+            
+            const iframe = document.createElement('iframe');
+            iframe.style.cssText = 'position:absolute;width:0;height:0;border:none';
+            document.body.appendChild(iframe);
+            const doc = iframe.contentWindow.document;
+            doc.open();
+            doc.write(`
+                <!DOCTYPE html>
+                <html><head><title>OS #${os.id}</title>
+                <style>
+                    body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; }
+                    .container { max-width: 800px; margin: 0 auto; }
+                    .logo { text-align: center; }
+                    .logo img { width: 100px; }
+                    .header { text-align: center; border-bottom: 3px solid #1a5d4a; padding-bottom: 15px; margin-bottom: 20px; }
+                    .badge { background: #e8f5e9; color: #2e7d32; text-align: center; padding: 8px; border-radius: 30px; margin-bottom: 20px; }
+                    .assinaturas { display: flex; justify-content: space-between; margin-top: 40px; }
+                </style>
+                </head>
+                <body>
+                <div class="container">
+                    <div class="logo"><img src="${logo}"></div>
+                    <div class="header">
+                        <h2>SECRETARIA MUNICIPAL DE SAÚDE DE CAMBORIÚ</h2>
+                        <h3>ORDEM DE SERVIÇO Nº ${os.id}</h3>
+                        <p><strong>${escape(exec.nomeEmpresa)}</strong><br>${escape(exec.telefone)} | ${escape(exec.emailContato)}</p>
+                    </div>
+                    <div class="badge">SOLICITAÇÃO REGISTRADA</div>
+                    <div class="detalhes">
+                        <p><strong>Cliente:</strong> ${escape(os.cliente)}</p>
+                        <p><strong>Contato:</strong> ${escape(os.contato)}</p>
+                        <p><strong>Equipamento:</strong> ${escape(os.equipamento)}</p>
+                        <p><strong>Data:</strong> ${os.dataAbertura || new Date().toLocaleString()}</p>
+                        <p><strong>Descrição:</strong><br>${escape(os.descricao)}</p>
+                    </div>
+                    <hr>
+                    <div class="assinaturas">
+                        <div>_________________________<br>Executante</div>
+                        <div>_________________________<br>Cliente</div>
+                    </div>
+                </div>
+                <script>window.onload=function(){setTimeout(function(){window.print();setTimeout(function(){window.parent.document.body.removeChild(window.frameElement);},1000);},200);};<\/script>
+                </body></html>
+            `);
+            doc.close();
+        }
+        
+        async function salvarDadosExecutante() {
+            if (!usuarioLogado) return;
+            const novosDados = {
+                nomeEmpresa: $('execNomeEmpresa').value,
+                telefone: $('execTel').value,
+                emailContato: $('execEmailContato').value
+            };
+            showLoading();
+            try {
+                const res = await apiRequest('atualizarDadosExec', { id: usuarioLogado.id, dadosExec: novosDados });
+                if (res && res.sucesso) {
+                    usuarioLogado.dados_exec = novosDados;
+                    alert('Dados salvos!');
+                } else {
+                    alert('Erro ao salvar dados');
+                }
+            } catch (err) {
+                alert('Erro de conexão');
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // ========== INTERFACE ==========
+        async function setAdminMode(logado) {
+            if (logado && usuarioLogado) {
+                $('publicSection').classList.add('hidden');
+                $('loginSection').classList.add('hidden');
+                $('adminPanel').classList.remove('hidden');
+                $('userNameDisplay').innerHTML = `<i class="fas fa-user"></i> ${escape(usuarioLogado.nome)}`;
+                
+                if (usuarioLogado.email === 'admin') {
+                    $('userManagementSection').style.display = 'block';
+                    await carregarUsuarios();
+                } else {
+                    $('userManagementSection').style.display = 'none';
+                }
+                
+                const dadosExec = usuarioLogado.dados_exec || {};
+                $('execNomeEmpresa').value = dadosExec.nomeEmpresa || '';
+                $('execTel').value = dadosExec.telefone || '';
+                $('execEmailContato').value = dadosExec.emailContato || '';
+                
+                await carregarOrdens();
+            } else {
+                $('publicSection').classList.remove('hidden');
+                $('loginSection').classList.add('hidden');
+                $('adminPanel').classList.add('hidden');
+                usuarioLogado = null;
+            }
+        }
+        
+        function recuperarSenha(email) {
+            alert('Contate o administrador para redefinir sua senha.');
+        }
+        
+        // ========== EVENTOS ==========
+        $('goToAdminBtn').onclick = () => {
+            $('publicSection').classList.add('hidden');
+            $('loginSection').classList.remove('hidden');
+        };
+        $('logoutAdminBtn').onclick = () => setAdminMode(false);
+        $('saveExecDataBtn').onclick = salvarDadosExecutante;
+        $('showCadastroBtn').onclick = () => {
+            $('loginFormContainer').classList.add('hidden');
+            $('cadastroContainer').classList.remove('hidden');
+        };
+        $('voltarLoginBtn').onclick = () => {
+            $('cadastroContainer').classList.add('hidden');
+            $('loginFormContainer').classList.remove('hidden');
+        };
+        $('showRecuperarBtn').onclick = () => {
+            $('loginFormContainer').classList.add('hidden');
+            $('recuperarContainer').classList.remove('hidden');
+        };
+        $('voltarLoginRecBtn').onclick = () => {
+            $('recuperarContainer').classList.add('hidden');
+            $('loginFormContainer').classList.remove('hidden');
+        };
+        
+        $('loginForm').onsubmit = e => {
+            e.preventDefault();
+            fazerLogin($('loginUser').value, $('loginSenha').value);
+        };
+        $('cadastroForm').onsubmit = async e => {
+            e.preventDefault();
+            await cadastrarUsuario($('cadNome').value, $('cadEmail').value, $('cadSenha').value, $('cadConfirma').value);
+            $('cadastroContainer').classList.add('hidden');
+            $('loginFormContainer').classList.remove('hidden');
+        };
+        $('recuperarForm').onsubmit = e => {
+            e.preventDefault();
+            recuperarSenha($('recuperarEmail').value);
+        };
+        
+        $('solicitacaoForm').onsubmit = async e => {
+            e.preventDefault();
+            const nome = $('clienteNome').value;
+            const email = $('clienteEmail').value;
+            const contato = $('clienteContato').value;
+            const equip = $('equipamento').value;
+            const desc = $('descricao').value;
+            
+            if (!nome || !contato || !equip || !desc) {
+                alert('Preencha todos os campos obrigatórios');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const nova = await adicionarOS(nome, email, contato, equip, desc);
+                if (nova) {
+                    $('msgPublic').innerHTML = `✅ OS #${nova.id} gerada! Abrindo comprovante...`;
+                    setTimeout(() => {
+                        const os = ordens.find(o => o.id === nova.id);
+                        if (os) imprimirComprovante(os);
+                    }, 500);
+                    $('solicitacaoForm').reset();
+                    setTimeout(() => $('msgPublic').innerHTML = '', 4000);
+                } else {
+                    alert('Erro ao gerar OS');
+                }
+            } finally {
+                hideLoading();
+            }
+        };
+        
+        // Inicializar
+        init();
+        setAdminMode(false);
+    </script>
+</body>
+</html>
